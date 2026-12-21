@@ -43,6 +43,7 @@ data class AudioTrack(
     val title: String,
     val artist: String,
     val album: String,
+    val genre: String = "Sem Gênero",
     val durationMs: Long,
     val uri: String,
     val artworkUri: String? = null,
@@ -104,6 +105,44 @@ data class AudioPlaylist(
     val trackCount: Int = 0,
     val createdAt: Long = System.currentTimeMillis()
 )
+
+data class VideoItem(
+    val id: String,
+    val title: String,
+    val uri: String,
+    val thumbnailUri: String? = null,
+    val durationMs: Long = 0L,
+    val width: Int = 0,
+    val height: Int = 0,
+    val mimeType: String = "video/mp4",
+    val addedAt: Long = System.currentTimeMillis()
+) {
+    val formatLabel: String
+        get() {
+            val lowerMime = mimeType.lowercase()
+            val lowerUri = uri.lowercase()
+            val lowerTitle = title.lowercase()
+            return if (lowerMime.contains("matroska") || lowerUri.endsWith(".mkv") || lowerTitle.endsWith(".mkv")) {
+                "MKV"
+            } else {
+                "MP4"
+            }
+        }
+
+    val resolutionLabel: String?
+        get() {
+            val shortSide = minOf(width, height)
+            val longSide = maxOf(width, height)
+            return when {
+                longSide >= 3800 || shortSide >= 2100 -> "4K"
+                shortSide >= 1080 -> "1080p"
+                shortSide >= 720 -> "720p"
+                shortSide >= 480 -> "480p"
+                shortSide > 0 -> "${shortSide}p"
+                else -> null
+            }
+        }
+}
 
 data class LyricLine(
     val timestampMs: Long,

@@ -307,6 +307,13 @@ class PlayerEngineManager(
         }
     }
 
+    fun pauseIfPlaying() {
+        val controller = mediaController ?: return
+        if (controller.isPlaying) {
+            controller.pause()
+        }
+    }
+
     fun seekTo(positionMs: Long) {
         mediaController?.seekTo(positionMs.coerceAtLeast(0L))
         _playbackState.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }

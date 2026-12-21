@@ -44,6 +44,7 @@ data class PlaylistTrackEntity(
     val title: String,
     val artist: String,
     val album: String,
+    val genre: String = "Sem Gênero",
     val durationMs: Long,
     val uri: String,
     val artworkUri: String? = null,
@@ -61,6 +62,7 @@ data class ImportedTrackEntity(
     val title: String,
     val artist: String,
     val album: String,
+    val genre: String = "Sem Gênero",
     val durationMs: Long,
     val uri: String,
     val artworkUri: String? = null,
@@ -86,6 +88,19 @@ data class EqPresetEntity(
 @Entity(tableName = "favorite_tracks")
 data class FavoriteTrackEntity(
     @PrimaryKey val trackId: String,
+    val addedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "videos")
+data class VideoItemEntity(
+    @PrimaryKey val videoId: String,
+    val title: String,
+    val uri: String,
+    val thumbnailUri: String? = null,
+    val durationMs: Long = 0L,
+    val width: Int = 0,
+    val height: Int = 0,
+    val mimeType: String = "video/mp4",
     val addedAt: Long = System.currentTimeMillis()
 )
 
@@ -167,6 +182,15 @@ interface NeonFallsDao {
 
     @Query("DELETE FROM favorite_tracks WHERE trackId = :trackId")
     suspend fun removeFavorite(trackId: String)
+
+    @Query("SELECT * FROM videos ORDER BY title COLLATE NOCASE ASC")
+    fun observeVideos(): Flow<List<VideoItemEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVideo(video: VideoItemEntity)
+
+    @Query("DELETE FROM videos WHERE videoId = :videoId")
+    suspend fun deleteVideo(videoId: String)
 }
 
 @Database(
@@ -175,9 +199,10 @@ interface NeonFallsDao {
         PlaylistTrackEntity::class,
         ImportedTrackEntity::class,
         EqPresetEntity::class,
-        FavoriteTrackEntity::class
+        FavoriteTrackEntity::class,
+        VideoItemEntity::class
     ],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 abstract class NeonFallsDatabase : RoomDatabase() {

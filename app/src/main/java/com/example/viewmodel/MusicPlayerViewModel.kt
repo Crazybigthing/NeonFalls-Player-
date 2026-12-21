@@ -14,6 +14,7 @@ import com.example.data.ImportedTrackEntity
 import com.example.data.LyricsLookupResult
 import com.example.data.PlaylistEntity
 import com.example.data.PlaylistTrackEntity
+import com.example.data.VideoItemEntity
 import com.example.model.AudioPlaylist
 import com.example.model.AudioTrack
 import com.example.model.EqConstants
@@ -21,6 +22,7 @@ import com.example.model.EqPresetModel
 import com.example.model.NeonThemePalette
 import com.example.model.SpectrumFrame
 import com.example.model.ThemeAppearanceMode
+import com.example.model.VideoItem
 import com.example.model.VisualizerStyle
 import com.example.widget.NeonFallsWidgetProvider
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +106,10 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
     val favoriteIds: StateFlow<Set<String>> = dao.observeFavoriteIds()
         .map { it.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    val videos: StateFlow<List<VideoItem>> = dao.observeVideos()
+        .map { rows -> rows.map { it.toDomain() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val allEqPresets: StateFlow<List<EqPresetModel>> = dao.observeCustomEqPresets()
         .map { customEntities ->
@@ -211,6 +217,53 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
                 playTrackList(imported, 0)
             }
         }
+    }
+
+    fun importVideoUris(uris: List<Uri>, onReadyToPlay: ((VideoItem) -> Unit)? = null) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            _isBusyImport.value = true
+            val importedVideos = mutableListOf<VideoItem>()
+            var skippedUnsupported = 0
+            for (uri in uris) {
+                runCatching {
+                    app.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                val item = scanner.extractVideoMetadataFromUri(uri)
+                if (item != null) {
+                    dao.insertVideo(item.toEntity())
+                    importedVideos.add(item)
+                } else {
+                    skippedUnsupported++
+                }
+            }
+            _isBusyImport.value = false
+            _uiMessage.value = when {
+                importedVideos.isEmpty() -> "Selecione apenas arquivos de vídeo .MP4 ou .MKV."
+                importedVideos.size == 1 && skippedUnsupported == 0 ->
+                    "Vídeo \"${importedVideos.first().title}\" adicionado."
+                skippedUnsupported > 0 ->
+                    "${importedVideos.size} vídeo(s) adicionado(s) ($skippedUnsupported formato(s) ignorado(s))."
+                else -> "${importedVideos.size} vídeos adicionados."
+            }
+            if (importedVideos.isNotEmpty()) {
+                onReadyToPlay?.invoke(importedVideos.first())
+            }
+        }
+    }
+
+    fun deleteVideo(videoId: String) {
+        viewModelScope.launch {
+            dao.deleteVideo(videoId)
+            _uiMessage.value = "Vídeo removido da lista."
+        }
+    }
+
+    fun pauseAudioForVideo() {
+        playerEngine.pauseIfPlaying()
     }
 
     fun importLocalPlaylistFile(uri: Uri) {
@@ -570,6 +623,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         title = title,
         artist = artist,
         album = album,
+        genre = genre,
         durationMs = durationMs,
         uri = uri,
         artworkUri = artworkUri,
@@ -586,6 +640,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         title = title,
         artist = artist,
         album = album,
+        genre = genre,
         durationMs = durationMs,
         uri = uri,
         artworkUri = artworkUri,
@@ -601,6 +656,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         title = title,
         artist = artist,
         album = album,
+        genre = genre,
         durationMs = durationMs,
         uri = uri,
         artworkUri = artworkUri,
@@ -617,6 +673,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         title = title,
         artist = artist,
         album = album,
+        genre = genre,
         durationMs = durationMs,
         uri = uri,
         artworkUri = artworkUri,
@@ -626,5 +683,29 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         isExternal = isExternal,
         lrcContent = lrcContent,
         position = position
+    )
+
+    private fun VideoItemEntity.toDomain() = VideoItem(
+        id = videoId,
+        title = title,
+        uri = uri,
+        thumbnailUri = thumbnailUri,
+        durationMs = durationMs,
+        width = width,
+        height = height,
+        mimeType = mimeType,
+        addedAt = addedAt
+    )
+
+    private fun VideoItem.toEntity() = VideoItemEntity(
+        videoId = id,
+        title = title,
+        uri = uri,
+        thumbnailUri = thumbnailUri,
+        durationMs = durationMs,
+        width = width,
+        height = height,
+        mimeType = mimeType,
+        addedAt = addedAt
     )
 }

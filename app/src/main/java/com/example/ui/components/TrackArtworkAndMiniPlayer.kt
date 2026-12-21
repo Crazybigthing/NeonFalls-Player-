@@ -132,99 +132,109 @@ fun TrackRowCard(
     modifier: Modifier = Modifier
 ) {
     val accents = LocalNeonAccents.current
-    val borderColor = if (isCurrentTrack) accents.glowPrimary else MaterialTheme.colorScheme.outlineVariant
 
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = if (isCurrentTrack) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (accents.isDark) 0.42f else 0.55f)
-        } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = if (accents.isDark) 0.82f else 0.96f)
-        },
-        border = BorderStroke(if (isCurrentTrack) 1.2.dp else 0.8.dp, borderColor),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (isCurrentTrack) {
+                    accents.glowPrimary.copy(alpha = if (accents.isDark) 0.11f else 0.08f)
+                } else {
+                    Color.Transparent
+                }
+            )
             .clickable(onClick = onClick)
+            .padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp)
             .testTag("track_card_${track.id}")
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 4.dp, top = 10.dp, bottom = 10.dp)
-        ) {
-            Box(modifier = Modifier.size(54.dp)) {
-                HighResAlbumArt(
-                    artworkUri = track.artworkUri,
-                    contentDescription = "Capa de ${track.title}",
-                    cornerRadius = 12.dp,
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (isCurrentTrack) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.Black.copy(alpha = 0.52f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.GraphicEq,
-                            contentDescription = if (isPlaying) "Tocando agora" else "Pausado",
-                            tint = accents.glowPrimary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                }
-            }
+        if (isCurrentTrack) {
+            Box(
+                modifier = Modifier
+                    .width(3.dp)
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(accents.glowPrimary)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isCurrentTrack) accents.glowPrimary else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${track.artist} • ${track.album}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(5.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+        Box(modifier = Modifier.size(48.dp)) {
+            HighResAlbumArt(
+                artworkUri = track.artworkUri,
+                contentDescription = "Capa de ${track.title}",
+                cornerRadius = 10.dp,
+                modifier = Modifier.fillMaxSize()
+            )
+            if (isCurrentTrack) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.50f))
                 ) {
-                    FormatBadgePill(label = track.formatLabel)
-                    if (track.isExternal) {
-                        FormatBadgePill(label = "EXTERNA", isAccent = false)
-                    }
-                    Text(
-                        text = formatDurationMs(track.durationMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.Filled.GraphicEq,
+                        contentDescription = if (isPlaying) "Tocando agora" else "Pausado",
+                        tint = accents.glowPrimary,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
+        }
 
-            IconButton(
-                onClick = onAddToPlaylist,
-                modifier = Modifier.testTag("add_to_playlist_${track.id}")
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = track.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (isCurrentTrack) accents.glowPrimary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
-                    contentDescription = "Adicionar à playlist",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
+                Text(
+                    text = track.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Text(
+                    text = "• ${track.formatLabel}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    maxLines = 1
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Text(
+            text = formatDurationMs(track.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+        )
+
+        IconButton(
+            onClick = onAddToPlaylist,
+            modifier = Modifier.testTag("add_to_playlist_${track.id}")
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
+                contentDescription = "Adicionar à playlist",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }

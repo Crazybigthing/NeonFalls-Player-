@@ -74,12 +74,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.model.AudioTrack
+import com.example.model.VideoItem
 import com.example.ui.components.MiniPlayerBar
 import com.example.ui.screens.EqualizerScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.NowPlayingScreen
 import com.example.ui.screens.PlaylistsScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.theme.LocalNeonAccents
 import com.example.ui.theme.NeonFallsTheme
 import com.example.viewmodel.MusicPlayerViewModel
@@ -130,7 +132,13 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingAudioIntent(intent: Intent?) {
         if (intent?.action == Intent.ACTION_VIEW) {
-            intent.data?.let { uri ->
+            val uri = intent.data ?: return
+            val mime = intent.type?.lowercase().orEmpty()
+            val pathLower = uri.toString().lowercase()
+            val isVideo = mime.startsWith("video/") || pathLower.endsWith(".mp4") || pathLower.endsWith(".mkv")
+            if (isVideo) {
+                viewModel.importVideoUris(listOf(uri))
+            } else {
                 viewModel.importLocalAudioUris(listOf(uri), autoPlayFirst = true)
             }
         }
@@ -152,6 +160,7 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
     val externalTracks by viewModel.externalTracks.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val videos by viewModel.videos.collectAsStateWithLifecycle()
     val eqPresets by viewModel.allEqPresets.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanningLibrary.collectAsStateWithLifecycle()
@@ -160,6 +169,7 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     var showNowPlaying by remember { mutableStateOf(false) }
+    var activeVideo by remember { mutableStateOf<VideoItem?>(null) }
     var trackPendingPlaylistAdd by remember { mutableStateOf<AudioTrack?>(null) }
 
     val audioPermissionName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -192,6 +202,14 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
     ) { uris ->
         if (uris.isNotEmpty()) {
             viewModel.importLocalAudioUris(uris, autoPlayFirst = playbackState.currentTrack == null)
+        }
+    }
+
+    val importVideoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            viewModel.importVideoUris(uris)
         }
     }
 
@@ -346,8 +364,7 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
                             LibraryScreen(
                                 localTracks = localTracks,
                                 externalTracks = externalTracks,
-                                favoriteIds = favoriteIds,
-                                curatedExternalPlaylists = viewModel.curatedExternalPlaylists,
+                                videos = videos,
                                 playbackState = playbackState,
                                 hasAudioPermission = hasAudioPermission,
                                 isScanning = isScanning,
@@ -364,15 +381,20 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
                                 onImportAudioFiles = {
                                     importAudioLauncher.launch(arrayOf("audio/*", "application/ogg"))
                                 },
+                                onImportVideoFiles = {
+                                    importVideoLauncher.launch(arrayOf("video/mp4", "video/x-matroska", "video/*"))
+                                },
                                 onPlayTrack = { list, index ->
                                     viewModel.playTrackList(list, index)
                                     showNowPlaying = true
                                 },
                                 onAddToPlaylist = { trackPendingPlaylistAdd = it },
-                                onPlayCuratedExternal = { curated ->
-                                    viewModel.importCuratedExternalPlaylist(curated, playImmediately = true)
-                                    showNowPlaying = true
-                                }
+                                onPlayVideo = { video ->
+                                    viewModel.pauseAudioForVideo()
+                                    showNowPlaying = false
+                                    activeVideo = video
+                                },
+                                onDeleteVideo = { viewModel.deleteVideo(it) }
                             )
                         }
 
@@ -488,6 +510,15 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
                 onJumpToQueueIndex = { viewModel.jumpToQueueIndex(it) },
                 onImportLrcFile = { importLrcLauncher.launch(arrayOf("*/*")) },
                 onSearchLyricsManual = { viewModel.searchLyricsManually(it) }
+            )
+        }
+
+        // Full-Screen Minimalist MP4 / MKV Video Player Overlay
+        val playingVideo = activeVideo
+        if (playingVideo != null) {
+            VideoPlayerScreen(
+                video = playingVideo,
+                onClose = { activeVideo = null }
             )
         }
     }
