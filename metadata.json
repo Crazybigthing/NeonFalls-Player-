@@ -1,0 +1,6 @@
+{
+  "name": "NeonFalls Player",
+  "description": "Reprodutor de música audiófilo em português brasileiro com temas Preto/Roxo Neon e Preto/Verde Neon, playlists locais e externas, equalizador de 10 bandas, espectro em tempo real, letras sincronizadas e widgets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

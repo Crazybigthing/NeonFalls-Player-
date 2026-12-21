@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">NeonFalls Player</string>
+    <string name="widget_description">Controle sua música do NeonFalls Player direto da tela inicial</string>
+    <string name="widget_no_track">Nenhuma faixa tocando</string>
+    <string name="widget_tap_to_open">Toque para abrir o NeonFalls Player</string>
+    <string name="notification_channel_playback">Reprodução de Áudio</string>
+    <string name="notification_channel_playback_desc">Controles de reprodução em segundo plano do NeonFalls Player</string>
+    <string name="cd_play">Reproduzir</string>
+    <string name="cd_pause">Pausar</string>
+    <string name="cd_previous">Faixa anterior</string>
+    <string name="cd_next">Próxima faixa</string>
+    <string name="cd_album_art">Capa do álbum</string>
+</resources>
