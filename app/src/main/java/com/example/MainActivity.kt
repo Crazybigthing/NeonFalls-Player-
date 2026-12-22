@@ -1,16 +1,22 @@
 package com.example
 
 import android.Manifest
+import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.example.data.DownloadedSubtitle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -108,6 +114,8 @@ private val APP_DESTINATIONS = listOf(
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MusicPlayerViewModel by viewModels()
+    private val _isInPipMode = MutableStateFlow(false)
+    private val isInPipMode = _isInPipMode.asStateFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,12 +124,50 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val pipActive by isInPipMode.collectAsStateWithLifecycle()
             NeonFallsTheme(
                 palette = settings.themePalette,
                 appearanceMode = settings.appearanceMode
             ) {
-                NeonFallsRootApp(viewModel = viewModel)
+                NeonFallsRootApp(
+                    viewModel = viewModel,
+                    isInPipMode = pipActive,
+                    onRequestEnterPip = { width, height -> enterVideoPipMode(width, height) }
+                )
             }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        _isInPipMode.value = isInPictureInPictureMode
+    }
+
+    private fun enterVideoPipMode(videoWidth: Int, videoHeight: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        ) {
+            val rawRatio = if (videoWidth > 0 && videoHeight > 0) {
+                videoWidth.toFloat() / videoHeight.toFloat()
+            } else {
+                16f / 9f
+            }
+            // Android requires aspect ratio between 1:2.39 and 2.39:1
+            val clampedRatio = rawRatio.coerceIn(0.45f, 2.35f)
+            val rational = Rational((clampedRatio * 1000).toInt(), 1000)
+            val params = PictureInPictureParams.Builder()
+                .setAspectRatio(rational)
+                .build()
+            runCatching {
+                enterPictureInPictureMode(params)
+            }.onFailure {
+                viewModel.showUserMessage("Não foi possível ativar o vídeo em pop-up neste momento.")
+            }
+        } else {
+            viewModel.showUserMessage("O modo pop-up (Picture-in-Picture) requer Android 8.0 ou superior.")
         }
     }
 
@@ -147,7 +193,11 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
+private fun NeonFallsRootApp(
+    viewModel: MusicPlayerViewModel,
+    isInPipMode: Boolean,
+    onRequestEnterPip: (width: Int, height: Int) -> Unit
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -170,6 +220,7 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     var showNowPlaying by remember { mutableStateOf(false) }
     var activeVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var pendingLocalSubtitle by remember { mutableStateOf<DownloadedSubtitle?>(null) }
     var trackPendingPlaylistAdd by remember { mutableStateOf<AudioTrack?>(null) }
 
     val audioPermissionName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -223,6 +274,15 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         uri?.let { viewModel.attachLocalLrcFile(it) }
+    }
+
+    val importLocalSubtitleLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            pendingLocalSubtitle = viewModel.buildLocalSubtitleFromUri(it)
+            viewModel.showUserMessage("Legenda local carregada.")
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -517,8 +577,32 @@ private fun NeonFallsRootApp(viewModel: MusicPlayerViewModel) {
         val playingVideo = activeVideo
         if (playingVideo != null) {
             VideoPlayerScreen(
+                videos = videos,
                 video = playingVideo,
-                onClose = { activeVideo = null }
+                isInPipMode = isInPipMode,
+                externalLocalSubtitle = pendingLocalSubtitle,
+                onClearExternalLocalSubtitle = { pendingLocalSubtitle = null },
+                onSelectVideo = { nextVideo -> activeVideo = nextVideo },
+                onClose = { activeVideo = null },
+                onEnterPip = { w, h -> onRequestEnterPip(w, h) },
+                onPlayInBackgroundAudio = { videoQueue, startIndex, posMs, shuffle ->
+                    activeVideo = null
+                    viewModel.playVideoQueueAsBackgroundAudio(
+                        videos = videoQueue,
+                        startIndex = startIndex,
+                        startPositionMs = posMs,
+                        shuffleEnabled = shuffle
+                    )
+                },
+                onSearchSubtitles = { query, lang ->
+                    viewModel.searchOnlineSubtitles(query, lang)
+                },
+                onDownloadSubtitle = { option ->
+                    viewModel.downloadOnlineSubtitle(option)
+                },
+                onPickLocalSubtitle = {
+                    importLocalSubtitleLauncher.launch(arrayOf("*/*"))
+                }
             )
         }
     }

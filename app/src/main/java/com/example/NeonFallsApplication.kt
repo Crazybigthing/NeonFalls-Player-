@@ -9,6 +9,7 @@ import com.example.data.SettingsDataStore
 import com.example.data.ExternalPlaylistParser
 import com.example.data.LocalMediaScanner
 import com.example.data.LyricsRepository
+import com.example.data.SubtitleRepository
 import com.example.audio.PlayerEngineManager
 
 class NeonFallsApplication : Application() {
@@ -23,6 +24,8 @@ class NeonFallsApplication : Application() {
         private set
     lateinit var lyricsRepository: LyricsRepository
         private set
+    lateinit var subtitleRepository: SubtitleRepository
+        private set
     lateinit var playerEngine: PlayerEngineManager
         private set
 
@@ -34,6 +37,7 @@ class NeonFallsApplication : Application() {
         localMediaScanner = LocalMediaScanner(this)
         externalPlaylistParser = ExternalPlaylistParser()
         lyricsRepository = LyricsRepository()
+        subtitleRepository = SubtitleRepository(this)
         playerEngine = PlayerEngineManager(
             context = this,
             settingsDataStore = settingsDataStore

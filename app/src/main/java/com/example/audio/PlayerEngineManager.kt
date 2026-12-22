@@ -239,9 +239,15 @@ class PlayerEngineManager(
         }
     }
 
-    fun playQueue(tracks: List<AudioTrack>, startIndex: Int = 0) {
+    fun playQueue(
+        tracks: List<AudioTrack>,
+        startIndex: Int = 0,
+        startPositionMs: Long = 0L,
+        shuffleEnabled: Boolean? = null
+    ) {
         if (tracks.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val safePos = startPositionMs.coerceAtLeast(0L)
         currentQueueInternal = tracks
         val selectedTrack = tracks[safeIndex]
 
@@ -250,8 +256,9 @@ class PlayerEngineManager(
                 queue = tracks,
                 currentIndex = safeIndex,
                 currentTrack = selectedTrack,
-                positionMs = 0L,
+                positionMs = safePos,
                 durationMs = selectedTrack.durationMs,
+                shuffleEnabled = shuffleEnabled ?: it.shuffleEnabled,
                 playbackError = null
             )
         }
@@ -259,7 +266,10 @@ class PlayerEngineManager(
         val controller = mediaController
         if (controller != null) {
             val mediaItems = tracks.map { track -> track.toMediaItem() }
-            controller.setMediaItems(mediaItems, safeIndex, 0L)
+            if (shuffleEnabled != null) {
+                controller.shuffleModeEnabled = shuffleEnabled
+            }
+            controller.setMediaItems(mediaItems, safeIndex, safePos)
             controller.prepare()
             controller.play()
         } else {
@@ -268,7 +278,10 @@ class PlayerEngineManager(
                 delay(400)
                 mediaController?.let { c ->
                     val mediaItems = tracks.map { track -> track.toMediaItem() }
-                    c.setMediaItems(mediaItems, safeIndex, 0L)
+                    if (shuffleEnabled != null) {
+                        c.shuffleModeEnabled = shuffleEnabled
+                    }
+                    c.setMediaItems(mediaItems, safeIndex, safePos)
                     c.prepare()
                     c.play()
                 }

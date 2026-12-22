@@ -4,16 +4,20 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MimeTypes
 import com.example.NeonFallsApplication
 import com.example.audio.PlaybackUiState
 import com.example.data.AppSettings
 import com.example.data.CuratedExternalPlaylist
+import com.example.data.DownloadedSubtitle
 import com.example.data.EqPresetEntity
 import com.example.data.ExternalPlaylistParser
 import com.example.data.ImportedTrackEntity
 import com.example.data.LyricsLookupResult
+import com.example.data.OnlineSubtitleOption
 import com.example.data.PlaylistEntity
 import com.example.data.PlaylistTrackEntity
+import com.example.data.SubtitleSearchResult
 import com.example.data.VideoItemEntity
 import com.example.model.AudioPlaylist
 import com.example.model.AudioTrack
@@ -51,6 +55,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private val scanner = app.localMediaScanner
     private val externalParser = app.externalPlaylistParser
     private val lyricsRepo = app.lyricsRepository
+    private val subtitleRepo = app.subtitleRepository
     private val playerEngine = app.playerEngine
 
     val settings: StateFlow<AppSettings> = settingsStore.settingsFlow
@@ -264,6 +269,65 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     fun pauseAudioForVideo() {
         playerEngine.pauseIfPlaying()
+    }
+
+    fun playVideoQueueAsBackgroundAudio(
+        videos: List<VideoItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+        shuffleEnabled: Boolean
+    ) {
+        if (videos.isEmpty()) return
+        val audioTracks = videos.map { v ->
+            AudioTrack(
+                id = "video_bg_${v.id}",
+                title = v.title,
+                artist = "Áudio de Vídeo • ${v.formatLabel}",
+                album = "Vídeos",
+                genre = "Vídeo",
+                durationMs = v.durationMs,
+                uri = v.uri,
+                artworkUri = v.thumbnailUri,
+                mimeType = v.mimeType,
+                isExternal = false
+            )
+        }
+        playerEngine.playQueue(
+            tracks = audioTracks,
+            startIndex = startIndex.coerceIn(0, audioTracks.lastIndex),
+            startPositionMs = startPositionMs.coerceAtLeast(0L),
+            shuffleEnabled = shuffleEnabled
+        )
+        _uiMessage.value = "Reproduzindo áudio do vídeo em segundo plano."
+    }
+
+    suspend fun searchOnlineSubtitles(query: String, langFilter: String): SubtitleSearchResult {
+        return subtitleRepo.searchOnlineSubtitles(query, langFilter)
+    }
+
+    suspend fun downloadOnlineSubtitle(option: OnlineSubtitleOption): Result<DownloadedSubtitle> {
+        return subtitleRepo.downloadSubtitleToCache(option)
+    }
+
+    fun buildLocalSubtitleFromUri(uri: Uri): DownloadedSubtitle {
+        runCatching {
+            app.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        val rawName = uri.lastPathSegment?.substringAfterLast('/') ?: "Legenda Local"
+        val isVtt = rawName.endsWith(".vtt", ignoreCase = true)
+        return DownloadedSubtitle(
+            localUri = uri,
+            mimeType = if (isVtt) MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP,
+            label = "Local • $rawName",
+            languageCode = "pt"
+        )
+    }
+
+    fun showUserMessage(message: String) {
+        _uiMessage.value = message
     }
 
     fun importLocalPlaylistFile(uri: Uri) {
