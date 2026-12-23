@@ -10,4 +10,6 @@
     <string name="cd_previous">Faixa anterior</string>
     <string name="cd_next">Próxima faixa</string>
     <string name="cd_album_art">Capa do álbum</string>
+    <string name="privacy_policy_title">Política de Privacidade</string>
+    <string name="privacy_policy_url" translatable="false">https://crazybigthing.github.io/NeonFalls-Player-/privacy-policy.html</string>
 </resources>

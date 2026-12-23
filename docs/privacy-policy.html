@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidade — NeonFalls Player</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08090e;
+      --surface: #11131d;
+      --border: #25283d;
+      --text: #eef0f8;
+      --muted: #a4abbf;
+      --accent: #b84dff;
+      --accent-green: #22f59a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 16px 64px;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 24px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      background: linear-gradient(90deg, var(--accent), var(--accent-green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+    h2 {
+      font-size: 1.15rem;
+      color: #ffffff;
+      margin-top: 28px;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+    }
+    p, li { color: #d7dced; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    a { color: var(--accent-green); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 32px 0;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      color: var(--accent-green);
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">NeonFalls Player • Android</span>
+    <h1>Política de Privacidade</h1>
+    <p class="meta">
+      Última atualização: 23 de dezembro de 2026<br />
+      Aplicativo: <strong>NeonFalls Player</strong> (<code>com.aistudio.neonfalls.vqxkrm</code>)
+    </p>
+
+    <p>
+      A sua privacidade é prioridade no <strong>NeonFalls Player</strong>. Esta Política de Privacidade explica de forma clara e transparente como o aplicativo trata arquivos de mídia, permissões do dispositivo e consultas opcionais à internet.
+    </p>
+
+    <h2>1. Coleta de Dados Pessoais</h2>
+    <p>
+      O <strong>NeonFalls Player</strong> <strong>não coleta, não armazena em servidores próprios, não vende e não compartilha dados pessoais</strong> dos usuários. O aplicativo não exige cadastro ou login, não exibe anúncios de terceiros e não utiliza ferramentas de rastreamento ou análise comportamental.
+    </p>
+
+    <h2>2. Armazenamento Local no Dispositivo</h2>
+    <p>
+      Todas as suas preferências e bibliotecas — incluindo temas escolhidos, configurações do equalizador de 10 bandas, presets personalizados, playlists locais, favoritos e lista de vídeos — ficam armazenadas exclusivamente no armazenamento interno do seu dispositivo. Ao desinstalar o aplicativo ou limpar os dados nas configurações do Android, essas informações são removidas permanentemente.
+    </p>
+
+    <h2>3. Permissões do Dispositivo</h2>
+    <ul>
+      <li><strong>Acesso a arquivos de áudio (<code>READ_MEDIA_AUDIO</code> / <code>READ_EXTERNAL_STORAGE</code> em versões antigas do Android):</strong> utilizado exclusivamente para localizar e reproduzir músicas salvas no seu aparelho, filtrando automaticamente áudios de notificações, toques e mensagens de voz do WhatsApp.</li>
+      <li><strong>Seleção de vídeos, playlists e legendas (Storage Access Framework):</strong> para abrir vídeos (MP4/MKV), playlists locais (M3U/PLS) e arquivos de legenda/letra (.SRT, .VTT, .LRC), o aplicativo utiliza o seletor nativo do Android sem solicitar permissões amplas de armazenamento de vídeo ou fotos.</li>
+      <li><strong>Notificações e Serviço em Segundo Plano (<code>POST_NOTIFICATIONS</code> e <code>FOREGROUND_SERVICE_MEDIA_PLAYBACK</code>):</strong> usados unicamente para manter a reprodução de áudio ativa com a tela desligada ou em outros apps, exibindo os controles de mídia na barra de notificações e na tela de bloqueio.</li>
+      <li><strong>Acesso à Internet (<code>INTERNET</code> e <code>ACCESS_NETWORK_STATE</code>):</strong> utilizado apenas quando você ativa ou aciona recursos online descritos na seção abaixo.</li>
+    </ul>
+
+    <h2>4. Consultas Opcionais a Serviços de Terceiros</h2>
+    <p>
+      Para oferecer recursos complementares de mídia, o aplicativo pode realizar requisições diretas do seu aparelho para APIs públicas de terceiros apenas quando esses recursos estão ativados ou solicitados por você:
+    </p>
+    <ul>
+      <li><strong>Letras sincronizadas (LRCLIB):</strong> envia apenas o título da música, nome do artista e duração da faixa para localizar letras sincronizadas (pode ser desativado em <em>Ajustes</em>).</li>
+      <li><strong>Capas de álbuns em alta resolução (iTunes Search API):</strong> envia apenas o nome da faixa e do artista quando o arquivo de áudio não possui capa incorporada (pode ser desativado em <em>Ajustes</em>).</li>
+      <li><strong>Legendas online para vídeos (IMDb, TVMaze e OpenSubtitles):</strong> quando você toca no botão de legendas (CC), envia apenas o nome limpo do arquivo de vídeo ou o termo digitado por você para localizar e baixar legendas <code>.SRT</code>/<code>.VTT</code> no cache local do app.</li>
+      <li><strong>Playlists externas (M3U/PLS):</strong> conecta-se apenas às URLs de streaming adicionadas ou selecionadas explicitamente pelo usuário.</li>
+    </ul>
+    <p>
+      Nenhum dado pessoal, lista de contatos, localização ou identificador pessoal do usuário é enviado nessas consultas.
+    </p>
+
+    <h2>5. Privacidade de Crianças</h2>
+    <p>
+      O NeonFalls Player não coleta dados pessoais de nenhum usuário, incluindo crianças menores de 13 anos.
+    </p>
+
+    <h2>6. Alterações nesta Política</h2>
+    <p>
+      Esta Política de Privacidade pode ser atualizada periodicamente para refletir melhorias no aplicativo ou requisitos legais. A data da última atualização estará sempre indicada no topo desta página.
+    </p>
+
+    <h2>7. Contato</h2>
+    <p>
+      Em caso de dúvidas ou solicitações sobre privacidade relacionadas ao NeonFalls Player, entre em contato pelo canal oficial do projeto em:
+      <a href="https://github.com/Crazybigthing/NeonFalls-Player-/issues" rel="noopener noreferrer">
+        github.com/Crazybigthing/NeonFalls-Player-/issues
+      </a>.
+    </p>
+
+    <hr />
+
+    <h2>English Summary (Google Play Review)</h2>
+    <p>
+      <strong>NeonFalls Player</strong> (<code>com.aistudio.neonfalls.vqxkrm</code>) is an offline-first audio and video player. It does <strong>not</strong> collect, store on remote servers, sell, or share personal user data, requires no account login, and contains no ads or analytics SDKs. Audio library scanning uses <code>READ_MEDIA_AUDIO</code> strictly on-device; video (MP4/MKV), playlist, and subtitle selection uses Android's zero-permission document picker. Optional network requests send only track/video titles to public metadata services (LRCLIB for lyrics, iTunes Search API for album art, and IMDb/TVMaze/OpenSubtitles for user-requested video subtitles). All preferences and libraries remain local on the user's device.
+    </p>
+  </main>
+</body>
+</html>

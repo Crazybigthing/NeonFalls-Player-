@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,25 +22,37 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.AppSettings
 import com.example.model.NeonThemePalette
 import com.example.model.ThemeAppearanceMode
@@ -60,6 +75,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val accents = LocalNeonAccents.current
+    val context = LocalContext.current
+    val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
+    var showPrivacyDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -201,6 +219,90 @@ fun SettingsScreen(
                 color = accents.glowPrimary
             )
         }
+
+        // 5. Privacy Policy (Google Play requirement)
+        SettingsSectionCard(
+            title = stringResource(R.string.privacy_policy_title),
+            icon = Icons.Filled.PrivacyTip
+        ) {
+            Text(
+                text = "O NeonFalls Player não coleta, não vende e não compartilha dados pessoais. Suas playlists, presets e preferências ficam salvos apenas no seu aparelho.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { showPrivacyDialog = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("settings_read_privacy_button")
+                ) {
+                    Text("Ler no app")
+                }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(privacyPolicyUrl))
+                            context.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("settings_open_privacy_link_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "Abrir política de privacidade no navegador",
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Abrir link")
+                }
+            }
+        }
+    }
+
+    if (showPrivacyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyDialog = false },
+            title = { Text(stringResource(R.string.privacy_policy_title)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "1. Sem coleta de dados pessoais\nO NeonFalls Player não exige conta, não exibe anúncios, não utiliza rastreadores e não coleta dados pessoais.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "2. Dados locais no aparelho\nPlaylists, favoritos, lista de vídeos, temas e presets do equalizador ficam armazenados apenas no dispositivo e são apagados ao desinstalar o app.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "3. Permissões\nO acesso a áudio local é usado apenas para tocar suas músicas. Vídeos (MP4/MKV), playlists e legendas locais usam o seletor nativo do Android. Notificações servem exclusivamente para controles de mídia em segundo plano.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "4. Consultas opcionais online\nQuando ativado ou solicitado por você, o app consulta apenas títulos de músicas ou nomes de arquivos de vídeo em APIs públicas para letras (LRCLIB), capas (iTunes) e legendas (IMDb/TVMaze/OpenSubtitles), sem enviar dados pessoais.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showPrivacyDialog = false },
+                    modifier = Modifier.testTag("privacy_dialog_close")
+                ) {
+                    Text("Fechar")
+                }
+            }
+        )
     }
 }
 
